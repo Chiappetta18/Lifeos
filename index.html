@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0d0d0d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="LifeOS">
+  <link rel="manifest" href="manifest.json">
+  <title>LifeOS</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    :root{
+      --bg:#0d0d0d;--bg2:#161616;--bg3:#1f1f1f;--border:#2a2a2a;
+      --text:#f0f0f0;--text2:#888;--text3:#444;
+      --accent:#6c63ff;--green:#22c55e;--red:#ef4444;
+      --orange:#f97316;--yellow:#eab308;--blue:#3b82f6;--pink:#ec4899;
+      --r:14px;--nav:60px;
+    }
+    html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;overflow:hidden}
+    #app{display:flex;flex-direction:column;height:100dvh;height:100vh}
+    #pages{flex:1;overflow:hidden;position:relative}
+    .page{position:absolute;inset:0;overflow-y:auto;padding:20px 16px calc(var(--nav) + 24px);display:none;-webkit-overflow-scrolling:touch}
+    .page.active{display:block}
+    ::-webkit-scrollbar{width:0}
+
+    /* NAV */
+    #nav{height:var(--nav);background:var(--bg2);border-top:1px solid var(--border);display:flex;align-items:center;padding-bottom:env(safe-area-inset-bottom);z-index:100;flex-shrink:0}
+    .nb{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;background:none;border:none;color:var(--text3);cursor:pointer;font-size:8.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;min-width:0}
+    .nb svg{width:20px;height:20px;flex-shrink:0}
+    .nb span{white-space:nowrap}
+    .nb.active{color:var(--accent)}
+
+    /* MORE MENU */
+    #more-menu{position:fixed;bottom:calc(var(--nav) + 8px);right:12px;background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:10px;display:none;z-index:150;box-shadow:0 8px 32px rgba(0,0,0,.5);animation:menuPop .18s ease}
+    #more-menu.open{display:block}
+    @keyframes menuPop{from{opacity:0;transform:scale(.92) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}
+    .menu-row{display:flex;gap:8px}
+    .menu-item{display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 18px;border-radius:12px;background:var(--bg3);border:none;cursor:pointer;color:var(--text2);font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;transition:all .15s;font-family:inherit;min-width:80px}
+    .menu-item svg{width:22px;height:22px}
+    .menu-item.active{color:var(--accent);background:rgba(108,99,255,.12)}
+    .menu-item:active{transform:scale(.95)}
+
+    /* TYPOGRAPHY */
+    .page-title{font-size:26px;font-weight:800;letter-spacing:-.5px}
+    .page-sub{font-size:13px;color:var(--text2);margin-top:2px}
+    .section-label{font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.08em;margin:18px 0 10px}
+
+    /* CARDS */
+    .card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:12px}
+    .card-title{font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px}
+
+    /* BUTTONS */
+    .btn{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:10px;border:none;cursor:pointer;font-size:14px;font-weight:600;transition:opacity .15s,transform .1s;font-family:inherit}
+    .btn:active{transform:scale(.97)}
+    .btn-primary{background:var(--accent);color:#fff}
+    .btn-secondary{background:var(--bg3);color:var(--text)}
+    .btn-danger{background:#2a1010;color:var(--red);border:1px solid #3d1515}
+    .btn-sm{padding:7px 12px;font-size:12px;border-radius:8px}
+    .btn-icon{width:32px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;border:none;cursor:pointer;font-size:16px;background:var(--bg3);color:var(--text2)}
+    .fab{width:44px;height:44px;border-radius:13px;background:var(--accent);color:#fff;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 4px 18px rgba(108,99,255,.4);transition:transform .1s;flex-shrink:0}
+    .fab:active{transform:scale(.93)}
+
+    /* TAGS */
+    .tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+    .tag-business{background:rgba(108,99,255,.15);color:var(--accent)}
+    .tag-personal{background:rgba(34,197,94,.15);color:var(--green)}
+
+    /* PROGRESS */
+    .pbar{height:5px;background:var(--bg3);border-radius:99px;overflow:hidden;margin:8px 0 3px}
+    .pfill{height:100%;border-radius:99px;background:var(--accent);transition:width .4s ease}
+
+    /* XP BAR */
+    .xp-bar{height:4px;background:var(--bg3);border-radius:99px;overflow:hidden;margin-top:5px}
+    .xp-fill{height:100%;border-radius:99px;transition:width .4s ease}
+
+    /* MODAL */
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:200;display:none;align-items:flex-end;backdrop-filter:blur(4px)}
+    .modal-overlay.open{display:flex}
+    .modal{background:var(--bg2);border-radius:22px 22px 0 0;width:100%;max-height:92vh;overflow-y:auto;padding:20px 20px calc(env(safe-area-inset-bottom) + 20px);animation:slideUp .25s ease}
+    @keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+    .modal-handle{width:40px;height:4px;background:var(--border);border-radius:99px;margin:0 auto 18px}
+    .modal-title{font-size:18px;font-weight:800;margin-bottom:18px}
+    .field{margin-bottom:14px}
+    .field label{display:block;font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+    .field input,.field select,.field textarea{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:15px;padding:11px 14px;outline:none;font-family:inherit;transition:border-color .15s;-webkit-appearance:none}
+    .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent)}
+    .field textarea{resize:none;min-height:90px}
+    .field select option{background:var(--bg3)}
+    .seg-control{display:flex;gap:6px}
+    .seg-btn{flex:1;padding:9px;border-radius:9px;border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-size:13px;font-weight:600;cursor:pointer;text-align:center;transition:all .15s;font-family:inherit}
+    .seg-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+    .modal-actions{display:flex;gap:10px;margin-top:18px}
+    .modal-actions .btn{flex:1;justify-content:center}
+
+    /* FILTER TABS */
+    .filter-tabs{display:flex;gap:7px;margin-bottom:14px;overflow-x:auto;padding-bottom:2px}
+    .ft{flex-shrink:0;padding:5px 13px;border-radius:99px;border:1px solid var(--border);background:transparent;color:var(--text2);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;font-family:inherit}
+    .ft.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+    /* ── DASHBOARD ── */
+    .greeting{font-size:20px;font-weight:800;margin-bottom:2px}
+    .greeting-sub{font-size:12px;color:var(--text2);margin-bottom:16px}
+
+    /* Life Score Hero */
+    .life-score-hero{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:18px;margin-bottom:12px;text-align:center;position:relative;overflow:hidden}
+    .life-score-hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 120%,rgba(108,99,255,.12) 0%,transparent 70%)}
+    .ls-label{font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
+    .ls-number{font-size:58px;font-weight:900;line-height:1;background:linear-gradient(135deg,#6c63ff,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    .ls-sub{font-size:12px;color:var(--text2);margin-top:4px}
+    .ls-areas{display:flex;justify-content:center;gap:6px;margin-top:12px;flex-wrap:wrap}
+    .ls-area-chip{font-size:10px;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--bg3)}
+
+    /* stat row */
+    .stat-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+    .scard{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:12px;text-align:center}
+    .snum{font-size:28px;font-weight:900;line-height:1;margin-bottom:3px}
+    .slabel{font-size:10px;color:var(--text2);font-weight:600}
+
+    /* habits in dash */
+    .habit-row{display:flex;align-items:center;gap:11px;padding:9px 0;border-bottom:1px solid var(--border);cursor:pointer}
+    .habit-row:last-child{border-bottom:none}
+    .hcheck{width:24px;height:24px;border-radius:7px;border:2px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .2s}
+    .hcheck.done{background:var(--green);border-color:var(--green)}
+    .hcheck.done::after{content:'✓';color:white;font-size:13px;font-weight:800}
+    .hname{font-size:14px;font-weight:600}
+    .hmeta{font-size:11px;color:var(--text2)}
+
+    /* Brain Dump */
+    .brain-dump-area{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:14px;padding:11px 14px;outline:none;font-family:inherit;resize:none;min-height:70px;transition:border-color .15s}
+    .brain-dump-area:focus{border-color:var(--accent)}
+    .dump-notes{margin-top:10px;display:flex;flex-direction:column;gap:7px}
+    .dump-note{background:var(--bg3);border-radius:9px;padding:10px 12px;font-size:13px;line-height:1.5;position:relative;display:flex;gap:8px;align-items:flex-start}
+    .dump-note-text{flex:1;color:var(--text)}
+    .dump-note-time{font-size:10px;color:var(--text3);flex-shrink:0;margin-top:2px}
+
+    /* goal dash card */
+    .goal-dash-row{padding:9px 0;border-bottom:1px solid var(--border)}
+    .goal-dash-row:last-child{border-bottom:none}
+
+    /* ── GOALS ── */
+    .page-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:16px;gap:10px}
+    .goal-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:15px;margin-bottom:11px}
+    .goal-header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:9px}
+    .goal-title-text{font-size:15px;font-weight:700}
+    .goal-meta{font-size:11px;color:var(--text2);margin-top:3px}
+    .milestones{margin-top:10px}
+    .ms-item{display:flex;align-items:center;gap:9px;padding:5px 0;cursor:pointer}
+    .mc{width:17px;height:17px;border-radius:5px;border:2px solid var(--border);flex-shrink:0;transition:all .2s}
+    .mc.done{background:var(--accent);border-color:var(--accent)}
+    .ms-text{font-size:13px}
+    .ms-text.done{text-decoration:line-through;color:var(--text2)}
+    .add-ms{display:flex;gap:7px;margin-top:9px}
+    .add-ms input{flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;padding:8px 11px;outline:none;font-family:inherit}
+    .goal-actions{display:flex;gap:7px;margin-top:11px;flex-wrap:wrap}
+
+    /* area badge */
+    .area-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:6px;font-size:10px;font-weight:700}
+
+    /* ── HABITS ── */
+    .habit-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:13px;margin-bottom:10px;cursor:pointer;transition:border-color .2s}
+    .habit-card.done{border-color:var(--green)}
+    .hc-row{display:flex;align-items:flex-start;gap:12px}
+    .hcc{width:32px;height:32px;border-radius:10px;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:17px;transition:all .2s;flex-shrink:0;margin-top:1px}
+    .habit-card.done .hcc{background:var(--green);border-color:var(--green)}
+    .habit-card.done .hcc::after{content:'✓';color:white;font-size:17px;font-weight:800}
+    .hc-info{flex:1;min-width:0}
+    .hc-name{font-size:14px;font-weight:700}
+    .hc-meta{font-size:11px;color:var(--text2);margin-top:2px}
+    .hc-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
+    .streak-badge{font-size:18px;font-weight:900;line-height:1;color:var(--orange)}
+    .streak-label{font-size:9px;color:var(--text2);font-weight:600}
+    .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:9px}
+    .cal-day{aspect-ratio:1;border-radius:4px;background:var(--bg3)}
+    .cal-day.done{background:var(--green)}
+    .cal-day.today{outline:2px solid var(--accent);outline-offset:1px}
+
+    /* ── JOURNAL ── */
+    .journal-entry{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:10px;cursor:pointer}
+    .j-date{font-size:11px;color:var(--text2);font-weight:600;margin-bottom:5px}
+    .j-mood{font-size:17px;margin-bottom:7px}
+    .j-preview{font-size:13px;color:var(--text);line-height:1.55;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+    .mood-picker{display:flex;gap:8px;justify-content:center;margin:10px 0}
+    .mood-btn{font-size:26px;background:var(--bg3);border:2px solid transparent;border-radius:11px;padding:7px;cursor:pointer;transition:all .15s}
+    .mood-btn.selected{border-color:var(--accent);background:rgba(108,99,255,.1)}
+
+    /* ── INSIGHTS ── */
+    /* radar */
+    .radar-wrap{display:flex;justify-content:center;margin-bottom:4px}
+    .radar-svg{overflow:visible}
+    .radar-area-label{font-size:10px;fill:var(--text2);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-weight:600}
+
+    /* area cards */
+    .area-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+    .area-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:12px}
+    .ac-top{display:flex;align-items:center;gap:7px;margin-bottom:6px}
+    .ac-icon{font-size:18px}
+    .ac-name{font-size:12px;font-weight:700}
+    .ac-score{font-size:20px;font-weight:900;line-height:1}
+    .ac-xp{font-size:10px;color:var(--text2);margin-top:2px}
+
+    /* charts */
+    .chart-bars{display:flex;align-items:flex-end;gap:4px;height:80px;margin-top:8px}
+    .bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px}
+    .bar{width:100%;border-radius:4px 4px 0 0;background:var(--accent);min-height:3px;transition:height .4s ease}
+    .bar-label{font-size:9px;color:var(--text2);font-weight:600}
+
+    /* mood chart */
+    .mood-chart{margin-top:8px}
+    .mood-dots{display:flex;align-items:flex-end;gap:6px;height:60px;padding:0 2px}
+    .mood-dot-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px}
+    .mood-dot{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+    .mood-dot-label{font-size:8px;color:var(--text2)}
+
+    /* color opts */
+    .color-opts{display:flex;gap:8px;flex-wrap:wrap}
+    .color-opt{width:27px;height:27px;border-radius:8px;cursor:pointer;border:2px solid transparent;transition:transform .15s}
+    .color-opt.selected{border-color:white;transform:scale(1.15)}
+
+    /* EMPTY */
+    .empty{text-align:center;padding:36px 20px;color:var(--text2)}
+    .empty-icon{font-size:38px;margin-bottom:10px}
+    .empty-title{font-size:15px;font-weight:700;color:var(--text);margin-bottom:5px}
+    .empty-sub{font-size:13px;line-height:1.5}
+
+    /* UTILS */
+    .flex{display:flex}.items-center{align-items:center}.justify-between{justify-content:space-between}.gap-8{gap:8px}.mt-8{margin-top:8px}.mt-12{margin-top:12px}.fw7{font-weight:700}
+  </style>
+</head>
+<body>
+<div id="app">
+  <div id="pages">
+
+    <!-- ══ DASHBOARD ══ -->
+    <div class="page active" id="page-dashboard">
+      <div class="greeting" id="greeting">Good morning 👋</div>
+      <div class="greeting-sub" id="greeting-sub"></div>
+
+      <!-- Life Score -->
+      <div class="life-score-hero">
+        <div class="ls-label">Overall Life Score</div>
+        <div class="ls-number" id="ls-number">0</div>
+        <div class="ls-sub" id="ls-sub">Keep completing habits and goals to level up</div>
+        <div class="ls-areas" id="ls-areas"></div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stat-row">
+        <div class="scard"><div class="snum" style="color:var(--accent)" id="stat-goals">0</div><div class="slabel">Active Goals</div></div>
+        <div class="scard"><div class="snum" style="color:var(--green)" id="stat-habits">0%</div><div class="slabel">Habits Today</div></div>
+        <div class="scard"><div class="snum" style="color:var(--orange)" id="stat-streak">0🔥</div><div class="slabel">Best Streak</div></div>
+        <div class="scard"><div class="snum" style="color:var(--blue)" id="stat-journal">0</div><div class="slabel">Journal Days</div></div>
+      </div>
+
+      <!-- Brain Dump -->
+      <div class="card">
+        <div class="card-title">🧠 Brain Dump</div>
+        <textarea class="brain-dump-area" id="dump-input" placeholder="Capture a thought fast — no pressure, just type..." rows="2"></textarea>
+        <div style="display:flex;justify-content:flex-end;margin-top:8px">
+          <button class="btn btn-sm btn-primary" onclick="saveDump()">Save</button>
+        </div>
+        <div class="dump-notes" id="dump-notes"></div>
+      </div>
+
+      <!-- Today's Habits -->
+      <div class="card">
+        <div class="card-title">Today's Habits</div>
+        <div id="dash-habits"></div>
+      </div>
+
+      <!-- Active Goals -->
+      <div class="card">
+        <div class="card-title">Active Goals</div>
+        <div id="dash-goals"></div>
+      </div>
+    </div>
+
+    <!-- ══ GOALS ══ -->
+    <div class="page" id="page-goals">
+      <div class="page-header">
+        <div><div class="page-title">Goals</div><div class="page-sub">Track what matters most</div></div>
+        <button class="fab" onclick="openGoalModal()">+</button>
+      </div>
+      <div class="filter-tabs">
+        <button class="ft active" onclick="filterGoals('all',this)">All</button>
+        <button class="ft" onclick="filterGoals('business',this)">Business</button>
+        <button class="ft" onclick="filterGoals('personal',this)">Personal</button>
+        <button class="ft" onclick="filterGoals('done',this)">Completed</button>
+      </div>
+      <div id="goals-list"></div>
+    </div>
+
+    <!-- ══ HABITS ══ -->
+    <div class="page" id="page-habits">
+      <div class="page-header">
+        <div><div class="page-title">Habits</div><div class="page-sub" id="habits-sub">Building daily consistency</div></div>
+        <button class="fab" onclick="openHabitModal()">+</button>
+      </div>
+      <div id="habits-list"></div>
+    </div>
+
+    <!-- ══ JOURNAL ══ -->
+    <div class="page" id="page-journal">
+      <div class="page-header">
+        <div><div class="page-title">Journal</div><div class="page-sub">Reflect and capture thoughts</div></div>
+        <button class="fab" onclick="openJournalModal()">+</button>
+      </div>
+      <div id="journal-list"></div>
+    </div>
+
+    <!-- ══ INSIGHTS ══ -->
+    <div class="page" id="page-insights">
+      <div style="margin-bottom:16px"><div class="page-title">Insights</div><div class="page-sub">Your life, visualized</div></div>
+
+      <!-- Life Wheel -->
+      <div class="card">
+        <div class="card-title">Life Wheel</div>
+        <div class="radar-wrap"><svg class="radar-svg" id="radar-svg" width="260" height="260" viewBox="-10 -10 280 280"></svg></div>
+      </div>
+
+      <!-- Area Cards -->
+      <div class="section-label">Area Scores</div>
+      <div class="area-grid" id="area-grid"></div>
+
+      <!-- Habit chart -->
+      <div class="card">
+        <div class="card-title">Habit Completion — Last 4 Weeks</div>
+        <div class="chart-bars" id="habit-chart"></div>
+        <div style="display:flex;gap:4px;margin-top:6px" id="habit-chart-labels"></div>
+      </div>
+
+      <!-- Mood chart -->
+      <div class="card">
+        <div class="card-title">Mood — Last 14 Days</div>
+        <div class="mood-chart">
+          <div class="mood-dots" id="mood-chart"></div>
+          <div style="display:flex;gap:6px;padding:0 2px;margin-top:4px" id="mood-labels"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- MORE MENU (above nav) -->
+  <div id="more-menu">
+    <div class="menu-row">
+      <button class="menu-item" id="menu-insights" onclick="showPageFromMenu('insights')">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.66 8L12 2.35 6.34 8C4.78 9.56 4 11.64 4 13.64c0 2 .78 4.04 2.34 5.6 1.56 1.55 3.6 2.36 5.63 2.36 2.03 0 4.07-.81 5.63-2.36C19.22 17.68 20 15.64 20 13.64c0-2-.78-4.08-2.34-5.64z"/></svg>
+        <span>Insights</span>
+      </button>
+      <button class="menu-item" id="menu-journal" onclick="showPageFromMenu('journal')">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+        <span>Journal</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- NAV -->
+  <nav id="nav">
+    <button class="nb active" id="nav-dashboard" onclick="showPage('dashboard',this)">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+      <span>Home</span>
+    </button>
+    <button class="nb" id="nav-goals" onclick="showPage('goals',this)">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>
+      <span>Goals</span>
+    </button>
+    <button class="nb" id="nav-habits" onclick="showPage('habits',this)">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 11H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2zm2-7h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11z"/></svg>
+      <span>Habits</span>
+    </button>
+    <button class="nb" id="nav-more" onclick="toggleMoreMenu(this)">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></svg>
+      <span>More</span>
+    </button>
+  </nav>
+</div>
+
+<!-- ══ GOAL MODAL ══ -->
+<div class="modal-overlay" id="goal-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="goal-modal-title">New Goal</div>
+    <input type="hidden" id="goal-edit-id">
+    <div class="field"><label>Goal Title</label><input type="text" id="goal-title" placeholder="e.g. Land 3 new clients this quarter"></div>
+    <div class="field">
+      <label>Category</label>
+      <div class="seg-control">
+        <button class="seg-btn active" onclick="setGoalCat('business',this)">💼 Business</button>
+        <button class="seg-btn" onclick="setGoalCat('personal',this)">🙋 Personal</button>
+      </div>
+      <input type="hidden" id="goal-cat" value="business">
+    </div>
+    <div class="field"><label>Life Area</label>
+      <select id="goal-area">
+        <option value="business">💼 Business</option>
+        <option value="health">💪 Health</option>
+        <option value="finances">💰 Finances</option>
+        <option value="relationships">❤️ Relationships</option>
+        <option value="growth">📈 Growth</option>
+        <option value="mindset">🧠 Mindset</option>
+      </select>
+    </div>
+    <div class="field"><label>Target Date (optional)</label><input type="date" id="goal-date"></div>
+    <div class="field"><label>Description (optional)</label><textarea id="goal-desc" placeholder="What does success look like?" style="min-height:65px"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeGoalModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveGoal()">Save Goal</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ HABIT MODAL ══ -->
+<div class="modal-overlay" id="habit-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">New Habit</div>
+    <input type="hidden" id="habit-edit-id">
+    <div class="field"><label>Habit Name</label><input type="text" id="habit-name" placeholder="e.g. Morning workout, Read 20 min..."></div>
+    <div class="field"><label>Icon (emoji)</label><input type="text" id="habit-icon" placeholder="💪" maxlength="2" style="font-size:22px;text-align:center;width:60px"></div>
+    <div class="field"><label>Life Area</label>
+      <select id="habit-area">
+        <option value="health">💪 Health</option>
+        <option value="business">💼 Business</option>
+        <option value="finances">💰 Finances</option>
+        <option value="relationships">❤️ Relationships</option>
+        <option value="growth">📈 Growth</option>
+        <option value="mindset">🧠 Mindset</option>
+      </select>
+    </div>
+    <div class="field"><label>Color</label>
+      <div class="color-opts" id="habit-color-opts">
+        <div class="color-opt selected" style="background:#6c63ff" data-color="#6c63ff" onclick="selectColor('#6c63ff',this)"></div>
+        <div class="color-opt" style="background:#22c55e" data-color="#22c55e" onclick="selectColor('#22c55e',this)"></div>
+        <div class="color-opt" style="background:#3b82f6" data-color="#3b82f6" onclick="selectColor('#3b82f6',this)"></div>
+        <div class="color-opt" style="background:#f97316" data-color="#f97316" onclick="selectColor('#f97316',this)"></div>
+        <div class="color-opt" style="background:#ef4444" data-color="#ef4444" onclick="selectColor('#ef4444',this)"></div>
+        <div class="color-opt" style="background:#eab308" data-color="#eab308" onclick="selectColor('#eab308',this)"></div>
+        <div class="color-opt" style="background:#ec4899" data-color="#ec4899" onclick="selectColor('#ec4899',this)"></div>
+      </div>
+      <input type="hidden" id="habit-color" value="#6c63ff">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeHabitModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveHabit()">Save Habit</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ JOURNAL MODAL ══ -->
+<div class="modal-overlay" id="journal-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="j-modal-title">New Entry</div>
+    <input type="hidden" id="j-edit-date">
+    <div class="field"><label>Date</label><input type="date" id="j-date"></div>
+    <div class="field"><label>Mood</label>
+      <div class="mood-picker">
+        <button class="mood-btn" data-mood="1" onclick="selectMood(1,this)">😞</button>
+        <button class="mood-btn" data-mood="2" onclick="selectMood(2,this)">😕</button>
+        <button class="mood-btn selected" data-mood="3" onclick="selectMood(3,this)">😐</button>
+        <button class="mood-btn" data-mood="4" onclick="selectMood(4,this)">😊</button>
+        <button class="mood-btn" data-mood="5" onclick="selectMood(5,this)">😄</button>
+      </div>
+      <input type="hidden" id="j-mood" value="3">
+    </div>
+    <div class="field"><label>Entry</label><textarea id="j-content" placeholder="What happened today? Wins, blockers, reflections..." style="min-height:150px"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeJournalModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveJournal()">Save Entry</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══ CONSTANTS ══
+const AREAS = {
+  health:        { label: 'Health',        icon: '💪', color: '#22c55e' },
+  business:      { label: 'Business',      icon: '💼', color: '#6c63ff' },
+  finances:      { label: 'Finances',      icon: '💰', color: '#eab308' },
+  relationships: { label: 'Relationships', icon: '❤️', color: '#ec4899' },
+  growth:        { label: 'Growth',        icon: '📈', color: '#3b82f6' },
+  mindset:       { label: 'Mindset',       icon: '🧠', color: '#a78bfa' },
+};
+const AREA_KEYS = Object.keys(AREAS);
+const MOODS = ['','😞','😕','😐','😊','😄'];
+
+// XP values
+const XP_HABIT_COMPLETE   = 5;
+const XP_MILESTONE_DONE   = 15;
+const XP_GOAL_COMPLETE    = 50;
+const XP_JOURNAL_ENTRY    = 3;
+const XP_PER_SCORE_POINT  = 10; // every 10 XP = 1 score point, capped at 100
+
+// ══ DATA ══
+const DB = {
+  get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } },
+  set: (k, v) => localStorage.setItem(k, JSON.stringify(v)),
+};
+const getGoals   = ()  => DB.get('los_goals', []);
+const getHabits  = ()  => DB.get('los_habits', []);
+const getJournal = ()  => DB.get('los_journal', []);
+const getDumps   = ()  => DB.get('los_dumps', []);
+const getAreaXP  = ()  => DB.get('los_area_xp', {});
+const saveGoals  = d => DB.set('los_goals', d);
+const saveHabits = d => DB.set('los_habits', d);
+const saveJournal= d => DB.set('los_journal', d);
+const saveDumps  = d => DB.set('los_dumps', d);
+const saveAreaXP = d => DB.set('los_area_xp', d);
+
+const uuid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+const today = () => new Date().toISOString().slice(0,10);
+const prevDay = d => { const dt = new Date(d+'T12:00:00'); dt.setDate(dt.getDate()-1); return dt.toISOString().slice(0,10); };
+const nDaysAgo = n => { const d = new Date(); d.setDate(d.getDate()-n); return d.toISOString().slice(0,10); };
+const fmtDate = d => d ? new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : '';
+const fmtShort = d => new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+// ══ XP SYSTEM ══
+function addXP(area, amount) {
+  if (!AREAS[area]) return;
+  const xp = getAreaXP();
+  xp[area] = (xp[area] || 0) + amount;
+  saveAreaXP(xp);
+}
+
+function removeXP(area, amount) {
+  if (!AREAS[area]) return;
+  const xp = getAreaXP();
+  xp[area] = Math.max(0, (xp[area] || 0) - amount);
+  saveAreaXP(xp);
+}
+
+function getAreaScore(area) {
+  const xp = getAreaXP();
+  const pts = xp[area] || 0;
+  return Math.min(100, Math.floor(pts / XP_PER_SCORE_POINT));
+}
+
+function getOverallScore() {
+  const scores = AREA_KEYS.map(a => getAreaScore(a));
+  const avg = scores.reduce((s, v) => s + v, 0) / scores.length;
+  return Math.round(avg);
+}
+
+function getScoreLabel(s) {
+  if (s < 10) return 'Just getting started';
+  if (s < 25) return 'Building momentum';
+  if (s < 40) return 'Finding your rhythm';
+  if (s < 55) return 'Making real progress';
+  if (s < 70) return 'Leveling up strong';
+  if (s < 85) return 'On fire 🔥';
+  return 'Elite mode 💎';
+}
+
+// ══ NAV ══
+let moreMenuOpen = false;
+
+function showPage(name, btn) {
+  closeMoreMenu();
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nb').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  if (btn) btn.classList.add('active');
+  renderPage(name);
+}
+
+function showPageFromMenu(name) {
+  closeMoreMenu();
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nb').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.menu-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.getElementById('nav-more').classList.add('active');
+  document.getElementById('menu-'+name).classList.add('active');
+  renderPage(name);
+}
+
+function toggleMoreMenu(btn) {
+  moreMenuOpen = !moreMenuOpen;
+  document.getElementById('more-menu').classList.toggle('open', moreMenuOpen);
+  btn.classList.toggle('active', moreMenuOpen);
+}
+
+function closeMoreMenu() {
+  moreMenuOpen = false;
+  document.getElementById('more-menu').classList.remove('open');
+}
+
+// close menu when tapping outside
+document.addEventListener('click', e => {
+  if (moreMenuOpen && !e.target.closest('#more-menu') && !e.target.closest('#nav-more')) {
+    closeMoreMenu();
+    // re-highlight the correct nav btn if we're on a main page
+    const activePageId = document.querySelector('.page.active')?.id;
+    const pageToNav = { 'page-dashboard':'nav-dashboard','page-goals':'nav-goals','page-habits':'nav-habits' };
+    const navId = pageToNav[activePageId];
+    if (navId) document.getElementById(navId).classList.add('active');
+    else document.getElementById('nav-more').classList.add('active');
+  }
+});
+
+function renderPage(name) {
+  if (name==='dashboard') renderDashboard();
+  if (name==='goals')     renderGoals();
+  if (name==='habits')    renderHabits();
+  if (name==='journal')   renderJournal();
+  if (name==='insights')  renderInsights();
+}
+
+// ══ STREAK ══
+function calcStreak(completions) {
+  if (!completions?.length) return 0;
+  const sorted = [...completions].sort().reverse();
+  let streak = 0, check = today();
+  for (const d of sorted) {
+    if (d===check) { streak++; check=prevDay(check); }
+    else if (d<check) break;
+  }
+  return streak;
+}
+
+// ══ DASHBOARD ══
+function renderDashboard() {
+  const h = new Date().getHours();
+  document.getElementById('greeting').textContent = h<12?'Good morning 👋':h<17?'Good afternoon 👋':'Good evening 👋';
+  document.getElementById('greeting-sub').textContent = new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  document.getElementById('habits-sub').textContent = new Date().toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
+
+  const overall = getOverallScore();
+  document.getElementById('ls-number').textContent = overall;
+  document.getElementById('ls-sub').textContent = getScoreLabel(overall);
+
+  // area chips
+  const chips = AREA_KEYS.map(a => {
+    const s = getAreaScore(a);
+    return `<div class="ls-area-chip" style="color:${AREAS[a].color}">${AREAS[a].icon} ${s}</div>`;
+  }).join('');
+  document.getElementById('ls-areas').innerHTML = chips;
+
+  const goals  = getGoals();
+  const habits = getHabits();
+  const journal= getJournal();
+  const t = today();
+
+  document.getElementById('stat-goals').textContent = goals.filter(g=>!g.completed).length;
+  const doneToday = habits.filter(h=>h.completions.includes(t)).length;
+  document.getElementById('stat-habits').textContent = habits.length ? Math.round(doneToday/habits.length*100)+'%' : '0%';
+  document.getElementById('stat-streak').textContent = (habits.reduce((b,h)=>Math.max(b,calcStreak(h.completions)),0))+'🔥';
+  document.getElementById('stat-journal').textContent = journal.length;
+
+  // brain dump notes
+  renderDumpNotes();
+
+  // habits
+  const dh = document.getElementById('dash-habits');
+  if (!habits.length) { dh.innerHTML = '<div style="font-size:13px;color:var(--text2);padding:8px 0">No habits yet — add some in Habits tab</div>'; }
+  else {
+    dh.innerHTML = habits.slice(0,5).map(h => {
+      const done = h.completions.includes(t);
+      const streak = calcStreak(h.completions);
+      return `<div class="habit-row" onclick="toggleHabitDash('${h.id}')">
+        <div class="hcheck ${done?'done':''}" style="${done?'':'border-color:'+h.color}"></div>
+        <div style="flex:1">
+          <div class="hname">${h.icon||'✅'} ${esc(h.name)}</div>
+          <div class="hmeta">${streak>0?`🔥 ${streak} day streak`:'Start your streak!'} · <span style="color:${AREAS[h.area]?.color||'#888'}">${AREAS[h.area]?.icon||''} ${AREAS[h.area]?.label||''}</span></div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // goals
+  const dg = document.getElementById('dash-goals');
+  const active = goals.filter(g=>!g.completed).slice(0,3);
+  if (!active.length) { dg.innerHTML = '<div style="font-size:13px;color:var(--text2);padding:8px 0">No active goals yet</div>'; }
+  else {
+    dg.innerHTML = active.map(g => {
+      const done = g.milestones.filter(m=>m.done).length;
+      const total = g.milestones.length;
+      const pct = total ? Math.round(done/total*100) : 0;
+      return `<div class="goal-dash-row">
+        <div class="flex items-center justify-between"><span style="font-size:13px;font-weight:600">${esc(g.title)}</span><span class="tag tag-${g.category}">${g.category}</span></div>
+        <div class="pbar"><div class="pfill" style="width:${pct}%"></div></div>
+        <div style="font-size:10px;color:var(--text2)">${pct}%${g.targetDate?' · Due '+fmtDate(g.targetDate):''}</div>
+      </div>`;
+    }).join('');
+  }
+}
+
+function toggleHabitDash(id) {
+  const habits = getHabits();
+  const h = habits.find(x=>x.id===id);
+  if (!h) return;
+  const t = today();
+  if (h.completions.includes(t)) {
+    h.completions = h.completions.filter(d=>d!==t);
+    removeXP(h.area, XP_HABIT_COMPLETE);
+  } else {
+    h.completions.push(t);
+    addXP(h.area, XP_HABIT_COMPLETE);
+  }
+  saveHabits(habits);
+  renderDashboard();
+}
+
+// ══ BRAIN DUMP ══
+function saveDump() {
+  const input = document.getElementById('dump-input');
+  const text = input.value.trim();
+  if (!text) return;
+  const dumps = getDumps();
+  dumps.unshift({ id: uuid(), text, ts: new Date().toISOString() });
+  saveDumps(dumps.slice(0, 50)); // keep last 50
+  input.value = '';
+  addXP('mindset', 2);
+  renderDumpNotes();
+}
+
+function deleteDump(id) {
+  saveDumps(getDumps().filter(d=>d.id!==id));
+  renderDumpNotes();
+}
+
+function renderDumpNotes() {
+  const dumps = getDumps();
+  const el = document.getElementById('dump-notes');
+  if (!dumps.length) { el.innerHTML = ''; return; }
+  el.innerHTML = dumps.slice(0,5).map(d => {
+    const dt = new Date(d.ts);
+    const timeStr = dt.toLocaleDateString('en-US',{month:'short',day:'numeric'}) + ' ' + dt.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+    return `<div class="dump-note">
+      <div class="dump-note-text">${esc(d.text)}</div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+        <div class="dump-note-time">${timeStr}</div>
+        <button class="btn-icon" onclick="deleteDump('${d.id}')" style="width:24px;height:24px;border-radius:6px;font-size:12px">🗑</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+document.getElementById('dump-input').addEventListener('keydown', e => {
+  if (e.key==='Enter' && !e.shiftKey) { e.preventDefault(); saveDump(); }
+});
+
+// ══ GOALS ══
+let goalsFilter = 'all';
+function filterGoals(f, btn) {
+  goalsFilter = f;
+  document.querySelectorAll('.ft').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderGoals();
+}
+
+function renderGoals() {
+  const all = getGoals();
+  const list = all.filter(g => {
+    if (goalsFilter==='all')  return !g.completed;
+    if (goalsFilter==='done') return g.completed;
+    return g.category===goalsFilter && !g.completed;
+  });
+  const el = document.getElementById('goals-list');
+  if (!list.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">🎯</div><div class="empty-title">No goals here yet</div><div class="empty-sub">Tap + to add your first goal</div></div>`;
+    return;
+  }
+  el.innerHTML = list.map(g => {
+    const done = g.milestones.filter(m=>m.done).length;
+    const total = g.milestones.length;
+    const pct = total ? Math.round(done/total*100) : 0;
+    const areaInfo = AREAS[g.area];
+    const msHtml = g.milestones.length ? `<div class="milestones">${g.milestones.map(m=>`
+      <div class="ms-item" onclick="toggleMilestone('${g.id}','${m.id}')">
+        <div class="mc ${m.done?'done':''}"></div>
+        <div class="ms-text ${m.done?'done':''}">${esc(m.text)}</div>
+      </div>`).join('')}</div>` : '';
+
+    return `<div class="goal-card">
+      ${g.completed?'<div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--green);font-weight:700;margin-bottom:8px">✅ Completed</div>':''}
+      <div class="goal-header">
+        <div style="flex:1">
+          <div class="goal-title-text">${esc(g.title)}</div>
+          <div class="goal-meta">${g.targetDate?'📅 '+fmtDate(g.targetDate)+' · ':''}</div>
+          ${areaInfo?`<span class="area-badge mt-8" style="background:${areaInfo.color}22;color:${areaInfo.color}">${areaInfo.icon} ${areaInfo.label}</span>`:''}
+        </div>
+        <span class="tag tag-${g.category}">${g.category}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text2)"><span>${pct}% complete</span><span>${done}/${total} milestones</span></div>
+      <div class="pbar"><div class="pfill" style="width:${pct}%"></div></div>
+      ${msHtml}
+      <div class="add-ms">
+        <input id="ms-${g.id}" type="text" placeholder="Add milestone..." onkeydown="if(event.key==='Enter')addMilestone('${g.id}')">
+        <button class="btn btn-sm btn-secondary" onclick="addMilestone('${g.id}')">Add</button>
+      </div>
+      <div class="goal-actions">
+        ${!g.completed?`<button class="btn btn-sm btn-secondary" onclick="completeGoal('${g.id}')">✅ Complete</button>`:''}
+        <button class="btn btn-sm btn-secondary" onclick="editGoal('${g.id}')">✏️ Edit</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteGoal('${g.id}')">🗑</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function addMilestone(gid) {
+  const input = document.getElementById('ms-'+gid);
+  const text = input.value.trim();
+  if (!text) return;
+  const goals = getGoals();
+  const g = goals.find(x=>x.id===gid);
+  if (!g) return;
+  g.milestones.push({id:uuid(),text,done:false});
+  saveGoals(goals); input.value=''; renderGoals();
+}
+
+function toggleMilestone(gid, mid) {
+  const goals = getGoals();
+  const g = goals.find(x=>x.id===gid);
+  if (!g) return;
+  const m = g.milestones.find(x=>x.id===mid);
+  if (!m) return;
+  m.done = !m.done;
+  if (m.done) addXP(g.area||'growth', XP_MILESTONE_DONE);
+  else         removeXP(g.area||'growth', XP_MILESTONE_DONE);
+  saveGoals(goals);
+  renderGoals();
+  renderDashboard();
+}
+
+function completeGoal(id) {
+  const goals = getGoals();
+  const g = goals.find(x=>x.id===id);
+  if (g) { g.completed=true; addXP(g.area||'growth', XP_GOAL_COMPLETE); }
+  saveGoals(goals); renderGoals(); renderDashboard();
+}
+
+function deleteGoal(id) {
+  if (!confirm('Delete this goal?')) return;
+  saveGoals(getGoals().filter(g=>g.id!==id));
+  renderGoals(); renderDashboard();
+}
+
+function editGoal(id) {
+  const g = getGoals().find(x=>x.id===id);
+  if (!g) return;
+  document.getElementById('goal-edit-id').value = g.id;
+  document.getElementById('goal-title').value = g.title;
+  document.getElementById('goal-cat').value = g.category;
+  document.getElementById('goal-date').value = g.targetDate||'';
+  document.getElementById('goal-desc').value = g.description||'';
+  document.getElementById('goal-area').value = g.area||'growth';
+  document.getElementById('goal-modal-title').textContent = 'Edit Goal';
+  document.querySelectorAll('#goal-modal .seg-btn').forEach(b=>b.classList.toggle('active',b.textContent.toLowerCase().includes(g.category)));
+  document.getElementById('goal-modal').classList.add('open');
+}
+
+function openGoalModal() {
+  document.getElementById('goal-edit-id').value='';
+  document.getElementById('goal-title').value='';
+  document.getElementById('goal-date').value='';
+  document.getElementById('goal-desc').value='';
+  document.getElementById('goal-cat').value='business';
+  document.getElementById('goal-area').value='business';
+  document.getElementById('goal-modal-title').textContent='New Goal';
+  document.querySelectorAll('#goal-modal .seg-btn').forEach((b,i)=>b.classList.toggle('active',i===0));
+  document.getElementById('goal-modal').classList.add('open');
+}
+function closeGoalModal() { document.getElementById('goal-modal').classList.remove('open'); }
+function setGoalCat(cat, btn) {
+  document.getElementById('goal-cat').value=cat;
+  document.querySelectorAll('#goal-modal .seg-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+function saveGoal() {
+  const title = document.getElementById('goal-title').value.trim();
+  if (!title) { alert('Please enter a goal title'); return; }
+  const editId = document.getElementById('goal-edit-id').value;
+  const goals = getGoals();
+  if (editId) {
+    const g = goals.find(x=>x.id===editId);
+    if (g) { g.title=title; g.category=document.getElementById('goal-cat').value; g.targetDate=document.getElementById('goal-date').value; g.description=document.getElementById('goal-desc').value.trim(); g.area=document.getElementById('goal-area').value; }
+  } else {
+    goals.push({ id:uuid(), title, category:document.getElementById('goal-cat').value, area:document.getElementById('goal-area').value, targetDate:document.getElementById('goal-date').value, description:document.getElementById('goal-desc').value.trim(), milestones:[], completed:false, createdAt:today() });
+  }
+  saveGoals(goals); closeGoalModal(); renderGoals(); renderDashboard();
+}
+
+// ══ HABITS ══
+function renderHabits() {
+  const habits = getHabits();
+  const t = today();
+  const el = document.getElementById('habits-list');
+  if (!habits.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">🔄</div><div class="empty-title">No habits yet</div><div class="empty-sub">Add your first habit to start building consistency</div></div>`;
+    return;
+  }
+  el.innerHTML = habits.map(h => {
+    const done = h.completions.includes(t);
+    const streak = calcStreak(h.completions);
+    const areaInfo = AREAS[h.area];
+    const xp = getAreaXP();
+    const areaXP = xp[h.area]||0;
+    const score = getAreaScore(h.area);
+    const xpInLevel = areaXP % XP_PER_SCORE_POINT;
+    const days = Array.from({length:21},(_,i)=>{
+      const d = nDaysAgo(20-i);
+      return `<div class="cal-day ${h.completions.includes(d)?'done':''} ${d===t?'today':''}"></div>`;
+    }).join('');
+    return `<div class="habit-card ${done?'done':''}" onclick="toggleHabit('${h.id}')">
+      <div class="hc-row">
+        <div class="hcc" style="${done?'':'border-color:'+h.color}"></div>
+        <div class="hc-info">
+          <div class="hc-name">${h.icon||'✅'} ${esc(h.name)}</div>
+          <div class="hc-meta">${streak>0?`🔥 ${streak} day streak`:'No streak yet'}${areaInfo?` · <span style="color:${areaInfo.color}">${areaInfo.icon} ${areaInfo.label}</span>`:''}</div>
+          <div class="cal-grid">${days}</div>
+        </div>
+        <div class="hc-right">
+          <div>
+            <div class="streak-badge" style="color:${h.color}">${streak}</div>
+            <div class="streak-label">streak</div>
+          </div>
+          <button class="btn-icon" onclick="event.stopPropagation();deleteHabit('${h.id}')" style="font-size:13px;width:27px;height:27px;border-radius:7px">🗑</button>
+        </div>
+      </div>
+      ${areaInfo?`<div style="margin-top:9px;border-top:1px solid var(--border);padding-top:8px">
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text2)"><span>${areaInfo.icon} ${areaInfo.label} score: <strong style="color:${areaInfo.color}">${score}</strong>/100</span><span>+${XP_HABIT_COMPLETE} XP per check</span></div>
+        <div class="xp-bar"><div class="xp-fill" style="width:${(xpInLevel/XP_PER_SCORE_POINT)*100}%;background:${areaInfo.color}"></div></div>
+      </div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function toggleHabit(id) {
+  const habits = getHabits();
+  const h = habits.find(x=>x.id===id);
+  if (!h) return;
+  const t = today();
+  if (h.completions.includes(t)) {
+    h.completions = h.completions.filter(d=>d!==t);
+    removeXP(h.area, XP_HABIT_COMPLETE);
+  } else {
+    h.completions.push(t);
+    addXP(h.area, XP_HABIT_COMPLETE);
+  }
+  saveHabits(habits); renderHabits(); renderDashboard();
+}
+
+function deleteHabit(id) {
+  if (!confirm('Delete this habit?')) return;
+  saveHabits(getHabits().filter(h=>h.id!==id)); renderHabits(); renderDashboard();
+}
+
+function openHabitModal() {
+  document.getElementById('habit-name').value='';
+  document.getElementById('habit-icon').value='';
+  document.getElementById('habit-area').value='health';
+  document.getElementById('habit-color').value='#6c63ff';
+  document.querySelectorAll('.color-opt').forEach((o,i)=>o.classList.toggle('selected',i===0));
+  document.getElementById('habit-modal').classList.add('open');
+}
+function closeHabitModal() { document.getElementById('habit-modal').classList.remove('open'); }
+function selectColor(c, el) {
+  document.getElementById('habit-color').value=c;
+  document.querySelectorAll('.color-opt').forEach(o=>o.classList.remove('selected'));
+  el.classList.add('selected');
+}
+function saveHabit() {
+  const name = document.getElementById('habit-name').value.trim();
+  if (!name) { alert('Please enter a habit name'); return; }
+  const habits = getHabits();
+  habits.push({ id:uuid(), name, icon:document.getElementById('habit-icon').value.trim()||'✅', area:document.getElementById('habit-area').value, color:document.getElementById('habit-color').value, completions:[], createdAt:today() });
+  saveHabits(habits); closeHabitModal(); renderHabits(); renderDashboard();
+}
+
+// ══ JOURNAL ══
+function renderJournal() {
+  const entries = getJournal().sort((a,b)=>b.date.localeCompare(a.date));
+  const el = document.getElementById('journal-list');
+  if (!entries.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">📓</div><div class="empty-title">No entries yet</div><div class="empty-sub">Start journaling to reflect on your progress</div></div>`;
+    return;
+  }
+  el.innerHTML = entries.map(e => {
+    const dt = new Date(e.date+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',year:'numeric',month:'short',day:'numeric'});
+    return `<div class="journal-entry" onclick="editJournal('${e.date}')">
+      <div class="j-date">${dt}</div>
+      <div class="j-mood">${MOODS[e.mood]||'😐'}</div>
+      <div class="j-preview">${esc(e.content)}</div>
+    </div>`;
+  }).join('');
+}
+
+function openJournalModal() {
+  document.getElementById('j-edit-date').value='';
+  document.getElementById('j-date').value=today();
+  document.getElementById('j-content').value='';
+  document.getElementById('j-mood').value='3';
+  document.querySelectorAll('.mood-btn').forEach((b,i)=>b.classList.toggle('selected',i===2));
+  document.getElementById('j-modal-title').textContent='New Entry';
+  document.getElementById('journal-modal').classList.add('open');
+}
+function editJournal(date) {
+  const e = getJournal().find(x=>x.date===date);
+  if (!e) return;
+  document.getElementById('j-edit-date').value=date;
+  document.getElementById('j-date').value=e.date;
+  document.getElementById('j-content').value=e.content;
+  document.getElementById('j-mood').value=e.mood;
+  document.querySelectorAll('.mood-btn').forEach(b=>b.classList.toggle('selected',parseInt(b.dataset.mood)===e.mood));
+  document.getElementById('j-modal-title').textContent='Edit Entry';
+  document.getElementById('journal-modal').classList.add('open');
+}
+function closeJournalModal() { document.getElementById('journal-modal').classList.remove('open'); }
+function selectMood(m, btn) {
+  document.getElementById('j-mood').value=m;
+  document.querySelectorAll('.mood-btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+}
+function saveJournal() {
+  const content = document.getElementById('j-content').value.trim();
+  const date    = document.getElementById('j-date').value;
+  if (!content) { alert('Please write something'); return; }
+  if (!date)    { alert('Please pick a date'); return; }
+  const entries = getJournal();
+  const idx = entries.findIndex(e=>e.date===date);
+  const entry = { date, content, mood:parseInt(document.getElementById('j-mood').value)||3 };
+  if (idx>=0) entries[idx]=entry; else { entries.push(entry); addXP('mindset', XP_JOURNAL_ENTRY); }
+  saveJournal(entries); closeJournalModal(); renderJournal(); renderDashboard();
+}
+
+// ══ INSIGHTS ══
+function renderInsights() {
+  renderRadar();
+  renderAreaCards();
+  renderHabitChart();
+  renderMoodChart();
+}
+
+function renderRadar() {
+  const svg = document.getElementById('radar-svg');
+  const cx = 130, cy = 130, r = 100;
+  const n = AREA_KEYS.length;
+
+  function angle(i) { return -Math.PI/2 + i*(Math.PI*2/n); }
+  function pt(i, pct) {
+    const a = angle(i), dist = r*pct;
+    return [cx + dist*Math.cos(a), cy + dist*Math.sin(a)];
+  }
+
+  let html = '';
+
+  // background rings
+  [.25,.5,.75,1].forEach(pct => {
+    const pts = AREA_KEYS.map((_,i)=>pt(i,pct).join(',')).join(' ');
+    html += `<polygon points="${pts}" fill="none" stroke="#2a2a2a" stroke-width="1"/>`;
+  });
+
+  // axes
+  AREA_KEYS.forEach((_,i) => {
+    const [x,y] = pt(i,1);
+    html += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#2a2a2a" stroke-width="1"/>`;
+  });
+
+  // filled polygon
+  const scores = AREA_KEYS.map(a => getAreaScore(a)/100);
+  const polyPts = AREA_KEYS.map((_,i) => pt(i, scores[i]*0.9+0.02).join(',')).join(' ');
+  html += `<polygon points="${polyPts}" fill="rgba(108,99,255,0.25)" stroke="#6c63ff" stroke-width="2"/>`;
+
+  // dots
+  AREA_KEYS.forEach((a,i) => {
+    const [x,y] = pt(i, scores[i]*0.9+0.02);
+    html += `<circle cx="${x}" cy="${y}" r="4" fill="${AREAS[a].color}"/>`;
+  });
+
+  // labels
+  AREA_KEYS.forEach((a,i) => {
+    const a_ = angle(i);
+    const lx = cx + (r+22)*Math.cos(a_);
+    const ly = cy + (r+22)*Math.sin(a_);
+    const anchor = lx < cx-5 ? 'end' : lx > cx+5 ? 'start' : 'middle';
+    const score = getAreaScore(a);
+    html += `<text x="${lx}" y="${ly}" text-anchor="${anchor}" dominant-baseline="middle" class="radar-area-label" fill="${AREAS[a].color}">${AREAS[a].icon} ${score}</text>`;
+  });
+
+  svg.innerHTML = html;
+}
+
+function renderAreaCards() {
+  const el = document.getElementById('area-grid');
+  const xpData = getAreaXP();
+  el.innerHTML = AREA_KEYS.map(a => {
+    const info = AREAS[a];
+    const xp = xpData[a] || 0;
+    const score = getAreaScore(a);
+    const xpInLevel = xp % XP_PER_SCORE_POINT;
+    const pct = (xpInLevel/XP_PER_SCORE_POINT)*100;
+    return `<div class="area-card">
+      <div class="ac-top">
+        <div class="ac-icon">${info.icon}</div>
+        <div class="ac-name">${info.label}</div>
+      </div>
+      <div class="ac-score" style="color:${info.color}">${score}<span style="font-size:12px;color:var(--text2)">/100</span></div>
+      <div class="ac-xp">${xp} XP total</div>
+      <div class="xp-bar" style="margin-top:6px"><div class="xp-fill" style="width:${pct}%;background:${info.color}"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function renderHabitChart() {
+  const habits = getHabits();
+  const el = document.getElementById('habit-chart');
+  const lbl = document.getElementById('habit-chart-labels');
+  const weeks = 4;
+  const data = [];
+
+  for (let w=weeks-1; w>=0; w--) {
+    let total=0, done=0;
+    for (let d=6; d>=0; d--) {
+      const date = nDaysAgo(w*7+d);
+      habits.forEach(h => {
+        total++;
+        if (h.completions.includes(date)) done++;
+      });
+    }
+    const pct = total ? Math.round(done/total*100) : 0;
+    const startDate = nDaysAgo(w*7+6);
+    const endDate   = nDaysAgo(w*7);
+    data.push({ pct, label: 'Wk '+(weeks-w) });
+  }
+
+  const maxPct = Math.max(...data.map(d=>d.pct), 1);
+  el.innerHTML = data.map(d => `<div class="bar-col" style="flex:1">
+    <div class="bar" style="height:${(d.pct/maxPct)*70}px;background:var(--accent)"></div>
+  </div>`).join('');
+  lbl.innerHTML = data.map(d => `<div style="flex:1;font-size:9px;color:var(--text2);text-align:center">${d.label}<br><strong>${d.pct}%</strong></div>`).join('');
+}
+
+function renderMoodChart() {
+  const journal = getJournal();
+  const el = document.getElementById('mood-chart');
+  const lbl = document.getElementById('mood-labels');
+  const days = 14;
+  const data = [];
+
+  for (let i=days-1; i>=0; i--) {
+    const date = nDaysAgo(i);
+    const entry = journal.find(e=>e.date===date);
+    data.push({ date, mood: entry?.mood || null });
+  }
+
+  const moodColors = ['','#ef4444','#f97316','#888','#22c55e','#6c63ff'];
+  el.innerHTML = data.map(d => {
+    const pct = d.mood ? (d.mood/5)*100 : 0;
+    return `<div class="mood-dot-col" style="flex:1">
+      ${d.mood ? `<div class="mood-dot" style="width:10px;height:10px;background:${moodColors[d.mood]};margin-bottom:${(1-(d.mood/5))*40}px"></div>` : '<div style="height:50px"></div>'}
+    </div>`;
+  }).join('');
+
+  lbl.innerHTML = data.map((d,i) => {
+    const show = i===0 || i===6 || i===13;
+    return `<div style="flex:1;font-size:8px;color:var(--text2);text-align:center">${show ? new Date(d.date+'T12:00:00').toLocaleDateString('en-US',{month:'numeric',day:'numeric'}) : ''}</div>`;
+  }).join('');
+}
+
+// ══ MODAL CLOSE ON OVERLAY ══
+document.querySelectorAll('.modal-overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target===o) o.classList.remove('open'); });
+});
+
+// ══ INIT ══
+renderDashboard();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>

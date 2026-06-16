@@ -505,7 +505,7 @@ const getDumps   = ()  => DB.get('los_dumps', []);
 const getAreaXP  = ()  => DB.get('los_area_xp', {});
 const saveGoals  = d => DB.set('los_goals', d);
 const saveHabits = d => DB.set('los_habits', d);
-const saveJournal= d => DB.set('los_journal', d);
+const persistJournal = d => DB.set('los_journal', d);
 const saveDumps  = d => DB.set('los_dumps', d);
 const saveAreaXP = d => DB.set('los_area_xp', d);
 
@@ -1024,7 +1024,7 @@ function saveJournal() {
   const idx = entries.findIndex(e=>e.date===date);
   const entry = { date, content, mood:parseInt(document.getElementById('j-mood').value)||3 };
   if (idx>=0) entries[idx]=entry; else { entries.push(entry); addXP('mindset', XP_JOURNAL_ENTRY); }
-  saveJournal(entries); closeJournalModal(); renderJournal(); renderDashboard();
+  persistJournal(entries); closeJournalModal(); renderJournal(); renderDashboard();
 }
 
 // ══ INSIGHTS ══
